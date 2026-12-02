@@ -1,4 +1,4 @@
-import { errorHandler, DroppedAsset, initializeDroppedAssetDataObject, World } from "../index.js";
+import { DroppedAsset, initializeDroppedAssetDataObject, World } from "../index.js";
 import { Credentials, WorldDataObjectType } from "../../types/index.js";
 
 export const getDroppedAssetDataObject = async (credentials: Credentials, isKeyAsset: boolean) => {
@@ -7,7 +7,7 @@ export const getDroppedAssetDataObject = async (credentials: Credentials, isKeyA
     let keyAsset,
       keyAssetId = assetId;
 
-    if (!sceneDropId) throw "sceneDropId is required.";
+    if (!sceneDropId) throw new Error("sceneDropId is required.");
 
     const world = World.create(urlSlug, { credentials });
     await world.fetchDataObject();
@@ -21,7 +21,7 @@ export const getDroppedAssetDataObject = async (credentials: Credentials, isKeyA
         // find key asset by sceneDropId and unique name
         const droppedAssets = await world.fetchDroppedAssetsBySceneDropId({ sceneDropId, uniqueName: "reset" });
         keyAsset = droppedAssets[0];
-        if (!keyAsset) throw "No key asset with the unique name 'reset' found.";
+        if (!keyAsset) throw new Error("No key asset with the unique name 'reset' found.");
         keyAssetId = keyAsset?.id;
       }
     }
@@ -43,10 +43,8 @@ export const getDroppedAssetDataObject = async (credentials: Credentials, isKeyA
 
     return { keyAsset, wasDataObjectInitialized };
   } catch (error) {
-    return errorHandler({
-      error,
-      functionName: "getGameData",
-      message: "Error getting game data.",
-    });
+    // Rethrow: returning the error made callers read keyAsset.dataObject from undefined (TypeError).
+    // The calling controller's errorHandler logs it once and answers the request.
+    throw error;
   }
 };

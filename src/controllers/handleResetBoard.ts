@@ -37,7 +37,15 @@ export const handleResetBoard = async (req: Request, res: Response) => {
 
     const gameTextAsset = droppedAssets.find((droppedAsset) => droppedAsset.uniqueName === "gameText");
 
-    if (gameTextAsset) await gameTextAsset.updateCustomTextAsset({}, "Reset in progress...");
+    // The text is cosmetic: a concurrent reset may have deleted it already (404), which must not fail the reset.
+    const updateGameText = (text: string) =>
+      gameTextAsset
+        ?.updateCustomTextAsset({}, text)
+        .catch((error) =>
+          errorHandler({ error, functionName: "handleResetBoard", message: "Error updating game text asset" }),
+        );
+
+    await updateGameText("Reset in progress...");
 
     try {
       try {
@@ -94,7 +102,7 @@ export const handleResetBoard = async (req: Request, res: Response) => {
 
       return res.status(200).send({ message: "Game reset successfully" });
     } catch (error) {
-      if (gameTextAsset) await gameTextAsset.updateCustomTextAsset({}, defaultGameText);
+      await updateGameText(defaultGameText);
       await keyAsset.updateDataObject({ isResetInProgress: false, resetCount: resetCount + 1 });
       throw error;
     }
